@@ -234,13 +234,24 @@ public CQL2Expression normalizeCQL2(CQL2Expression c)
       {
          if(!strcmp(fnName, "pow") && arguments && arguments.list.count >= 2)
          {
-            CQL2ExpOperation expOp
+            CQL2Expression exp1 = normalizeCQL2(arguments[0]);
+
+            if(exp1 &&
+               ((exp1._class == class(CQL2ExpConstant) &&
+                 ((((CQL2ExpConstant)exp1).constant.type.type == integer && ((CQL2ExpConstant)exp1).constant.i < 0) ||
+                  (((CQL2ExpConstant)exp1).constant.type.type == real && ((CQL2ExpConstant)exp1).constant.r < 0))) ||
+                (exp1._class == class(CQL2ExpOperation) && !((CQL2ExpOperation)exp1).exp1 &&
+                 (((CQL2ExpOperation)exp1).op == minus || ((CQL2ExpOperation)exp1).op == plus))))
+            {
+               exp1 = CQL2ExpBrackets { list = { [ exp1 ] } };
+            }
+
+            e = CQL2ExpOperation
             {
                op = power,
-               exp1 = normalizeCQL2(arguments[0]),
+               exp1 = exp1,
                exp2 = normalizeCQL2(arguments[1])
             };
-            e = expOp;
          }
          else if(!strcmp(fnName, "like") && arguments && arguments.list.count >= 2)
          {

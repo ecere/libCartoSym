@@ -604,7 +604,7 @@ static CQL2Expression parseUnaryExpression(CQL2Lexer lexer)
          return CQL2ExpOperation { op = tokenType, exp2 = exp2 };
    }
    else
-      return parsePostfixExpression(lexer);
+      return CQL2ExpOperation::parse(0, lexer);
 }
 
 public class CQL2ExpConstant : CQL2Expression
@@ -618,7 +618,8 @@ public:
       Class type = destType ? destType : expType;  // NOTE: Color expType get converted to integer during compute()...
       if(constant.type.format == hex && (type == class(int64) || type == class(int)))
          type = null;
-      else if(type == class(double) || type == class(float))
+      else if(type == class(double) || type == class(float) ||
+         ((type == class(int64) || type == class(int)) && constant.type.type == real))
          type = null;
       // TODO: Review for 32 bit and big-endian..
       else if(type && expType && (expType != class(int64) && expType != class(uint64)) && strcmp(type.dataTypeString, expType.dataTypeString))
@@ -1169,11 +1170,7 @@ public:
                   switch(op)
                   {
                      case multiply:             if(tbl->Mul) tbl->Mul       (value, val1, val2); break;
-
-                     case divide:   if(!isZero2 && tbl->Div) tbl->Div       (value, val1, val2); else value = { type = { nil } };
-                        if(value.type.type == real && val1.type.type == integer)
-                           expType = class(double); // REVIEW: expType below did not change to double
-                        break;
+                     case divide:   if(!isZero2 && tbl->Div) tbl->Div       (value, val1, val2); else value = { type = { nil } }; break;
                      case minus:                if(tbl->Sub) tbl->Sub       (value, val1, val2); break;
                      case plus:                 if(tbl->Add) tbl->Add       (value, val1, val2); break;
                      case modulo:   if(!isZero2 && tbl->Mod)    tbl->Mod    (value, val1, val2); else value = { type = { nil } }; break;
@@ -1207,6 +1204,9 @@ public:
                                exp2.expType && exp2.expType == class(double) ? exp2.expType :
                                exp1.expType ? exp1.expType : exp2.expType;
                   }
+                  if(!expType && value.type.type == real)
+                     expType = class(double);
+
                   flags.resolved = value.type.type != nil || isZero2;
                }
                else if((val1.type.type == nil || val2.type.type == nil) && (op == equal || op == notEqual))
@@ -1263,9 +1263,9 @@ public:
             {
                switch(op)
                {
-                  case '-':    tbl->Neg(value, val2);    break;
+                  case '-':    tbl->Neg(value, val2);    expType = exp2.expType; break;
                   case not:    tbl->Not(value, val2);    expType = class(bool); break;
-                  case bitNot: tbl->BitNot(value, val2); break;
+                  case bitNot: tbl->BitNot(value, val2); expType = exp2.expType; break;
                }
             }
             else if(op == not)
@@ -1339,7 +1339,10 @@ public:
 
    CQL2Expression ::parse(int prec, CQL2Lexer lexer)
    {
-      CQL2Expression exp = (prec > 0) ? parse(prec-1, lexer) : parseTupleOrUnaryExpression(lexer);
+      // The power (^) operator with precedence 0 is the only one with higher precedence than the unary minus
+      CQL2Expression exp = (prec > 1) ? parse(prec-1, lexer) : (prec == 1) ?
+         parseTupleOrUnaryExpression(lexer) : parsePostfixExpression(lexer);
+
       while(isPrecedence(lexer.peekToken().type, prec))
       {
          CQL2TokenType op = lexer.readToken().type;
@@ -1373,7 +1376,7 @@ public:
                      expOp.op = equal;
                   expOp.isExp = true;
                }
-               expOp.exp2 = (prec > 0) ? parse(prec-1, lexer) : parseUnaryExpression(lexer);
+               expOp.exp2 = (prec > 1) ? parse(prec-1, lexer) : parseUnaryExpression(lexer);
                exp = expOp;
                if(!expOp.exp2)
                   delete exp; // Syntax error: missing 2nd operand
