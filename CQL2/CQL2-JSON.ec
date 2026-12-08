@@ -349,6 +349,7 @@ static CQL2Expression convertCQL2JSONMap(FieldValue value, Class destType)
                case '-': op = minus; break;
                case '*': op = multiply; break;
                case '/': op = divide; break;
+               case '%': op = modulo; break;
                case '^': opType = function; break;    // REVIEW: Should this stick to CQL2 ^ operator at this point?
                // TODO: conditionals (supported in CartoSym-JSON as an extension)
             }
