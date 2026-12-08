@@ -862,7 +862,10 @@ public struct CQL2Evaluator
                      value.r = pow(
                         args[0].type.type == integer ? (double)args[0].i : args[0].r,
                         args[1].type.type == integer ? (double)args[1].i : args[1].r);
-                     expType = class(double);
+                     if(value.r.isNan || value.r.isInf)
+                        value = { type = { nil } };
+                     else
+                        expType = class(double);
                   }
                   break;
                }
@@ -879,7 +882,10 @@ public struct CQL2Evaluator
                         value.r =
                            log(args[1].type.type == integer ? (double)args[1].i : args[1].r) /
                            log(args[0].type.type == integer ? (double)args[0].i : args[0].r);
-                     expType = class(double);
+                     if(value.r.isNan || value.r.isInf)
+                        value = { type = { nil } };
+                     else
+                        expType = class(double);
                   }
                   break;
                }
@@ -947,7 +953,10 @@ public struct CQL2Evaluator
                         case tan:   value.r = tan(x); break;
                         case tanh:  value.r = tanh(x); break;
                      }
-                     expType = class(double);
+                     if(value.r.isNan || value.r.isInf)
+                        value = { type = { nil } };
+                     else
+                        expType = class(double);
                   }
                   break;
                }
@@ -961,7 +970,10 @@ public struct CQL2Evaluator
                      double x = args[1].type.type == integer ? (double)args[1].i : args[1].r;
                      value.type = { real };
                      value.r = atan2(y, x);
-                     expType = class(double);
+                     if(value.r.isNan || value.r.isInf)
+                        value = { type = { nil } };
+                     else
+                        expType = class(double);
                   }
                   break;
                }
