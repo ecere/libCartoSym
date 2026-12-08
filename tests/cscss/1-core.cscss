@@ -1,5 +1,5 @@
 .title 'Styling a land use layer'
-.abstract 'Styling land use data with Style & Symbology Core'
+.description 'Styling land use data with Style & Symbology Core'
 
 Landuse[dataLayer.type = vector]
 {

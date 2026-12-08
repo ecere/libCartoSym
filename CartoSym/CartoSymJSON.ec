@@ -56,9 +56,9 @@ public:
    String title;
    String description;
    String abstract; // NOTE: This is likely being replaced by description
-   String authors;
-   String keywords;
-   String geoDataClasses;
+   Array<String> authors;
+   Array<String> keywords;
+   Array<String> geoDataClasses;
 
    ~CSJSONMetadata()
    {
@@ -66,8 +66,12 @@ public:
       delete title;
       delete description;
       delete abstract;
+      if(keywords) keywords.Free();
       delete keywords;
-      delete geoDataClasses;
+      if(geoDataClasses)
+         geoDataClasses.Free();
+      if(authors)
+         authors.Free();
       delete authors;
    }
 }
@@ -382,12 +386,25 @@ CSJSONStyle convertToCSJSON(CartoStyle in)
                   style.metadata.description = m.value ? CopyString(m.value.string) : null;
                else if(!strcmp(id, "abstract"))
                   style.metadata.abstract = m.value ? CopyString(m.value.string) : null;
-               else if(!strcmp(id, "authors"))
-                  style.metadata.authors = m.value ? CopyString(m.value.string) : null;
-               else if(!strcmp(id, "keywords"))
-                  style.metadata.keywords = m.value ? CopyString(m.value.string) : null;
-               else if(!strcmp(id, "geoDataClasses"))
-                  style.metadata.geoDataClasses = m.value ? CopyString(m.value.string) : null;
+               else if(!strcmp(id, "author") && m.value)
+               {
+                  if(!style.metadata.authors) style.metadata.authors = { };
+                  style.metadata.authors.Add(CopyString(m.value.string));
+               }
+               else if(!strcmp(id, "keyword")&& m.value)
+               {
+                  if(!style.metadata.keywords) style.metadata.keywords = { };
+                  style.metadata.keywords.Add(CopyString(m.value.string));
+               }
+               else if(!strcmp(id, "geoDataClass") && m.value)
+               {
+                  if(!style.metadata.geoDataClasses) style.metadata.geoDataClasses = { };
+                  style.metadata.geoDataClasses.Add(CopyString(m.value.string));
+               }
+               else if(!strcmp(id, "authors") || !strcmp(id, "keywords") || !strcmp(id, "geoDataClasses"))
+                  PrintLn($"Warning: Deprecated plural metadata tag .", id, $" (use singular form instead)");
+               else
+                  PrintLn($"Warning: Extensible metadata tag .", id, $" is not yet supported");
             }
          }
       }
@@ -648,30 +665,39 @@ CartoStyle convertFromCSJSON(CSJSONStyle in)
          }
          if(in.metadata.authors)
          {
-            StyleMetadata authors
+            for(a : in.metadata.authors)
             {
-               type = { string = CopyString("authors") },
-               value = { string = CopyString(in.metadata.authors) }
-            };
-            rules.Add(authors);
+               StyleMetadata author
+               {
+                  type = { string = CopyString("author") },
+                  value = { string = CopyString(a) }
+               };
+               rules.Add(author);
+            }
          }
          if(in.metadata.geoDataClasses)
          {
-            StyleMetadata geoDataClasses
+            for(g : in.metadata.geoDataClasses)
             {
-               type = { string = CopyString("geoDataClasses") },
-               value = { string = CopyString(in.metadata.geoDataClasses) }
-            };
-            rules.Add(geoDataClasses);
+               StyleMetadata geoDataClass
+               {
+                  type = { string = CopyString("geoDataClass") },
+                  value = { string = CopyString(g) }
+               };
+               rules.Add(geoDataClass);
+            }
          }
          if(in.metadata.keywords)
          {
-            StyleMetadata keywords
+            for(k : in.metadata.keywords)
             {
-               type = { string = CopyString("keywords") },
-               value = { string = CopyString(in.metadata.keywords) }
-            };
-            rules.Add(keywords);
+               StyleMetadata keyword
+               {
+                  type = { string = CopyString("keyword") },
+                  value = { string = CopyString(k) }
+               };
+               rules.Add(keyword);
+            }
          }
       }
 
