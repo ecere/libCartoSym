@@ -202,6 +202,12 @@ void convertSymbolizer(SymbolizerProperties s, CSJSONSymbolizer symbolizer)
                      else if(!strcmpi(is, "singleChannel")) toCQL2JSON(v, *&symbolizer.singleChannel, class(double));
                      else if(!strcmpi(is, "alphaChannel")) toCQL2JSON(v, *&symbolizer.alphaChannel, class(double));
                      else if(!strcmpi(is, "colorChannels")) toCQL2JSON(v, *&symbolizer.colorChannels, class(ColorRGB));
+                     else if(!strcmpi(is, "colorChannels.r"))
+                        alterCQL2JSON(v, *&symbolizer.colorChannels, "r", class(double), -1);
+                     else if(!strcmpi(is, "colorChannels.g"))
+                        alterCQL2JSON(v, *&symbolizer.colorChannels, "g", class(double), -1);
+                     else if(!strcmpi(is, "colorChannels.b"))
+                        alterCQL2JSON(v, *&symbolizer.colorChannels, "b", class(double), -1);
                      else if(!strcmpi(is, "colorMap")) toCQL2JSON(v, *&symbolizer.colorMap, class(Array<ValueColor>));
                      else if(!strcmpi(is, "hillShading")) toCQL2JSON(v, *&symbolizer.hillShading, class(HillShading));
                      else if(!strcmpi(is, "fill")) toCQL2JSON(v, *&symbolizer.fill, class(Fill));
@@ -392,8 +398,6 @@ CSJSONStyle convertToCSJSON(CartoStyle in)
 static void setSymInitializer(SymbolizerProperties symbolizer, const String propName,
    /*const*/ FieldValue value, Class type)
 {
-   CQL2MemberInit memberInit { };
-   CQL2MemberInitList initList { [ memberInit ] };
    Map<String, FieldValue> m = value.m;
    MapIterator<String, FieldValue> it { map = m };
 
@@ -427,6 +431,9 @@ static void setSymInitializer(SymbolizerProperties symbolizer, const String prop
 
          if(vType)
          {
+            CQL2MemberInit memberInit { };
+            CQL2MemberInitList initList { [ memberInit ] };
+
             if(eClass_IsDerived(vType, class(Container)))
             {
                FieldValue element = it.value;
@@ -471,17 +478,19 @@ static void setSymInitializer(SymbolizerProperties symbolizer, const String prop
             }
             memberInit.initializer = convertCQL2JSONEx(it.value, vType);
             memberInit.assignType = equal;
+            symbolizer.Add(initList);
          }
-
-         it.Free();
-         break;
       }
    }
    else
    {
+      CQL2MemberInit memberInit { };
+      CQL2MemberInitList initList { [ memberInit ] };
+
       memberInit.lhValue = CQL2ExpIdentifier { identifier = { string = CopyString(propName) } };
       memberInit.initializer = convertCQL2JSONEx(value, type);
       memberInit.assignType = equal;
+      symbolizer.Add(initList);
    }
    /*if(memberInit.initializer)
    {
@@ -492,8 +501,6 @@ static void setSymInitializer(SymbolizerProperties symbolizer, const String prop
          PrintLn(c.constant);
       }
    }*/
-
-   symbolizer.Add(initList);
 }
 
 SymbolizerProperties convertCSJSONSymbolizer(CSJSONSymbolizer s)
