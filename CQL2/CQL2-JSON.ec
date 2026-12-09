@@ -529,6 +529,7 @@ static CQL2Expression convertCQL2JSONMap(FieldValue value, Class destType)
    // Units
    else if(it.Index("px", false) ||
            it.Index("m", false) ||
+           it.Index("pt", false) ||
            it.Index("ft", false) ||
            it.Index("pc", false) ||
            it.Index("em", false) ||
