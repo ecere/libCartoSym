@@ -7,7 +7,7 @@ import "GraphicalElement"
 
 import "CartoStyle"
 
-// NOTE: We should probably split these into separate classes for Shapes, Text, Images as they are use to style different things
+// NOTE: We should probably split these into separate classes for Shapes, Text, Images as they are used to style different things
 public class GraphicalSymbolizerMask : InstanceMask
 {
 public:

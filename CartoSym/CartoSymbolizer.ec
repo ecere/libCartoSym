@@ -236,12 +236,21 @@ public:
    }
 }
 
+public struct LabelPlacement
+{
+   float priority;
+   float minSpacing;
+   float maxSpacing;
+};
+
 public class CSLabel : MultiGraphicalElement
 {
 public:
    float priority;
    float minSpacing;
    float maxSpacing;
+
+   LabelPlacement placement;
 
    CSLabel copy()
    {
@@ -298,10 +307,10 @@ public enum CartoSymbolizerKind : ShapeSymbolizerKind
    markerElements = CartoSymbolizerMask { markerElements = true },
    label = CartoSymbolizerMask { labelElements = true, labelPriority = true, labelMinSpacing = true, labelMaxSpacing = true },
    labelElements = CartoSymbolizerMask { labelElements = true },
+   labelPlacement = CartoSymbolizerMask { labelPriority = true, labelMinSpacing = true, labelMaxSpacing = true },
    labelPriority = CartoSymbolizerMask { labelPriority = true },
    labelMinSpacing = CartoSymbolizerMask { labelMinSpacing = true },
    labelMaxSpacing = CartoSymbolizerMask { labelMaxSpacing = true },
-
    colorMap = CartoSymbolizerMask { colorMap = true },
    opacityMap = CartoSymbolizerMask { opacityMap = true },
    hillShading = CartoSymbolizerMask { hillShadingFactor = true, hillShadingSunAzimuth = true, hillShadingSunElevation = true,
@@ -332,6 +341,9 @@ Map<String, CartoSymbolizerKind> cartoSymbolizerIdentifierMap
    { "label.priority", labelPriority },
    { "label.minSpacing", labelMinSpacing },
    { "label.maxSpacing", labelMaxSpacing },
+   { "label.placement.priority", labelPriority },
+   { "label.placement.minSpacing", labelMinSpacing },
+   { "label.placement.maxSpacing", labelMaxSpacing },
    { "label.elements", labelElements },
    { "marker", marker },
    { "marker.elements", markerElements },
@@ -360,9 +372,9 @@ Map<String, CartoSymbolizerKind> cartoSymbolizerIdentifierMap
 Map<CartoSymbolizerKind, const String> geoStringFromMaskMap
 { [
    { label, "label" },
-   { labelPriority, "label.priority" },
-   { labelMinSpacing, "label.minSpacing" },
-   { labelMaxSpacing, "label.maxSpacing" },
+   { labelPriority, "label.placement.priority" },
+   { labelMinSpacing, "label.placement.minSpacing" },
+   { labelMaxSpacing, "label.placement.maxSpacing" },
    { labelElements, "label.elements" },
    { marker, "marker" },
    { markerElements, "marker.elements" },
