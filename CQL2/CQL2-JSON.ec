@@ -199,9 +199,18 @@ public CQL2Expression convertCQL2JSONEx(FieldValue value, Class destType)
          else
          {
             CQL2ExpArray array { elements = {} };
+            Class elType = null;
+
+            if(destType && eClass_IsDerived(destType, class(Container)))
+            {
+               elType = destType.templateArgs[0].dataTypeClass;
+               if(!elType)
+                  elType = destType.templateArgs[0].dataTypeClass =
+                     eSystem_FindClass(__thisModule, destType.templateArgs[0].dataTypeString);
+            }
             for(v : values)
             {
-               CQL2Expression e = convertCQL2JSON(v);
+               CQL2Expression e = convertCQL2JSONEx(v, elType);
                array.elements.Add(e);
             }
             result = array;

@@ -3514,6 +3514,8 @@ public:
          }
          if(slType && (!initializer || initializer._class != class(CQL2ExpInstance) || !((CQL2ExpInstance)initializer).printsAsMultiline))
             out.Print(" "); // Not multiline
+         else if(ei && ei.instance && ei.instance._class)
+            out.Print(" ");
          else if(assignType == addAssign)
          {
             out.PrintLn("");

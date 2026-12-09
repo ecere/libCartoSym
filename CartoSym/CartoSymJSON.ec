@@ -134,7 +134,6 @@ static void alterCQL2JSON(CQL2Expression v, FieldValue out, const String subProp
 {
    if(out.type.type == 0 || out.type.type == map)
    {
-      FieldValue subOut { };
       DataMember member;
       Property prop;
 
@@ -163,14 +162,24 @@ static void alterCQL2JSON(CQL2Expression v, FieldValue out, const String subProp
       if(index != -1)
       {
          FieldValue value { };
+         FieldValue elem { type = { map, mustFree = true }, m = { } };
+         MapIterator<String, FieldValue> it { map = out.m };
+
          toCQL2JSON(v, value, v.destType);
-         subOut = FieldValue { type = { map, mustFree = true }, m = { } };
-         subOut.m["index"] = FieldValue { type = { integer }, i = index };
-         subOut.m["value"] = value;
+         elem.m["index"] = FieldValue { type = { integer }, i = index };
+         elem.m["value"] = value;
+
+         if(it.Index(subProperties, false))
+            it.data.a.Add(elem);
+         else
+            out.m[subProperties] = FieldValue { type = { array, mustFree = true }, a = { [ elem ] } };
       }
       else
+      {
+         FieldValue subOut { };
          toCQL2JSON(v, subOut, v.destType);
-      out.m[subProperties] = subOut;
+         out.m[subProperties] = subOut;
+      }
    }
 }
 
@@ -448,54 +457,63 @@ static void setSymInitializer(SymbolizerProperties symbolizer, const String prop
 
          if(vType)
          {
-            CQL2MemberInit memberInit { };
-            CQL2MemberInitList initList { [ memberInit ] };
-
             if(eClass_IsDerived(vType, class(Container)))
             {
-               FieldValue element = it.value;
+               FieldValue elements = it.value;
 
-               if(element.type.type == map)
+               if(elements.type.type == array)
                {
-                  FieldValue ix { };
-
-                  it.map = element.m;
-
-                  if(it.Index("index", false))
-                     ix = it.data;
-
-                  if(ix.type.type == integer && it.Index("value", false))
+                  Class c = vType.templateArgs[0].dataTypeClass;
+                  if(!c)
                   {
-                     Class c = vType.templateArgs[0].dataTypeClass;
-                     if(!c)
+                     c = eSystem_FindClass(vType.module, vType.templateArgs[0].dataTypeString);
+                     vType.templateArgs[0].dataTypeClass = c;
+                  }
+                  if(c) vType = c;
+
+                  for(element : elements.a; element.type.type == map)
+                  {
+                     FieldValue ix { };
+                     MapIterator<String, FieldValue> eIt { map = element.m };
+
+                     if(eIt.Index("index", false))
+                        ix = eIt.data;
+
+                     if(ix.type.type == integer && eIt.Index("value", false))
                      {
-                        c = eSystem_FindClass(vType.module, vType.templateArgs[0].dataTypeString);
-                        vType.templateArgs[0].dataTypeClass = c;
-                     }
-                     if(c) vType = c;
-                     memberInit.lhValue = CQL2ExpIndex
-                     {
-                        exp = CQL2ExpMember
+                        CQL2MemberInit memberInit { };
+                        CQL2MemberInitList initList { [ memberInit ] };
+
+                        memberInit.lhValue = CQL2ExpIndex
                         {
-                           exp = CQL2ExpIdentifier { identifier = { string = CopyString(propName) } },
-                           member = CQL2Identifier { string = CopyString(k) };
-                        },
-                        index = CQL2ExpList { [ CQL2ExpConstant { constant = ix } ] };
-                     };
+                           exp = CQL2ExpMember
+                           {
+                              exp = CQL2ExpIdentifier { identifier = { string = CopyString(propName) } },
+                              member = CQL2Identifier { string = CopyString(k) };
+                           },
+                           index = CQL2ExpList { [ CQL2ExpConstant { constant = ix } ] };
+                        };
+                        memberInit.initializer = convertCQL2JSONEx(eIt.value, vType);
+                        memberInit.assignType = equal;
+                        symbolizer.Add(initList);
+                     }
                   }
                }
             }
             else
             {
+               CQL2MemberInit memberInit { };
+               CQL2MemberInitList initList { [ memberInit ] };
+
                memberInit.lhValue = CQL2ExpMember
                {
                   exp = CQL2ExpIdentifier { identifier = { string = CopyString(propName) } },
                   member = CQL2Identifier { string = CopyString(k) };
                };
+               memberInit.initializer = convertCQL2JSONEx(it.value, vType);
+               memberInit.assignType = equal;
+               symbolizer.Add(initList);
             }
-            memberInit.initializer = convertCQL2JSONEx(it.value, vType);
-            memberInit.assignType = equal;
-            symbolizer.Add(initList);
          }
       }
    }
