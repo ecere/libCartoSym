@@ -477,7 +477,7 @@ static bool isInstanceClass(const String s)
 
 static CQL2Expression parseSimplePrimaryExpression(CQL2Lexer lexer)
 {
-   if(lexer.peekToken().type == constant)
+   if(lexer.peekToken().type == constant || lexer.nextToken.type == negativeConstant)
       return CQL2ExpConstant::parse(lexer);
    else if(lexer.nextToken.type == identifier || lexer.nextToken.type == propertyIdentifier)
    {
@@ -560,7 +560,11 @@ static CQL2Expression parseTupleOrUnaryExpression(CQL2Lexer lexer)
    while((exp = parseUnaryExpression(lexer)))
    {
       CQL2TokenType type = lexer.peekToken().type;
-      if(type == CQL2Token::constant || type == CQL2Token::identifier || type == CQL2Token::propertyIdentifier || type == CQL2Token::stringLiteral || (lexer.wktContext > 0 && type.isUnaryOperator))
+
+      if((lexer.tupleContext || lexer.wktContext > 0) &&
+         (type == CQL2Token::constant || type == CQL2Token::negativeConstant ||
+          type == CQL2Token::identifier || type == CQL2Token::propertyIdentifier || type == CQL2Token::stringLiteral ||
+          (lexer.wktContext > 0 && type.isUnaryOperator)))
       {
          if(!tuple)
             tuple = { };
@@ -691,10 +695,11 @@ public:
       CQL2ExpConstant result = null;
       CQL2Token token = lexer.readToken();
       bool hashTag = !lexer.strictCQL2 && token.text[0] == '#';
+      bool neg = token.type == negativeConstant;
       // check token, if starts with quote or contains comma... parse to know type, integer string etc,... set i s or r
       // no text here, use CQL2ExpString
 
-      if(hashTag || isdigit(token.text[0]))
+      if(hashTag || isdigit(token.text[(int)neg]) || token.text[(int)neg] == '.')
       {
          int multiplier = 1;
          int len = strlen(token.text);
@@ -1343,9 +1348,12 @@ public:
       CQL2Expression exp = (prec > 1) ? parse(prec-1, lexer) : (prec == 1) ?
          parseTupleOrUnaryExpression(lexer) : parsePostfixExpression(lexer);
 
-      while(isPrecedence(lexer.peekToken().type, prec))
+      while(isPrecedence(lexer.peekToken().type, prec) ||
+         (prec == 2 && !lexer.tupleContext && !lexer.wktContext && lexer.nextToken.type == negativeConstant))
       {
-         CQL2TokenType op = lexer.readToken().type;
+         bool negConst = lexer.nextToken.type == negativeConstant;
+         CQL2TokenType op = negConst ? minus : lexer.readToken().type;
+
          if(exp || op.isUnaryOperator)
          {
             if(op == not)
@@ -1377,6 +1385,22 @@ public:
                   expOp.isExp = true;
                }
                expOp.exp2 = (prec > 1) ? parse(prec-1, lexer) : parseUnaryExpression(lexer);
+
+               if(negConst && expOp.exp2)
+               {
+                  CQL2Expression e = expOp.exp2;
+                  while(e._class == class(CQL2ExpOperation))
+                  {
+                     e = ((CQL2ExpOperation)e).exp1;
+                  }
+                  if(e && e._class == class(CQL2ExpConstant))
+                  {
+                     CQL2ExpConstant c = (CQL2ExpConstant)e;
+                     if(c.constant.type.type == real) c.constant.r *= -1;
+                     else c.constant.i *= -1;
+                  }
+               }
+
                exp = expOp;
                if(!expOp.exp2)
                   delete exp; // Syntax error: missing 2nd operand
@@ -1676,10 +1700,15 @@ public:
    CQL2ExpIndex ::parse(CQL2Expression e, CQL2Lexer lexer)
    {
       CQL2ExpIndex exp;
+      bool prevTuple = lexer.tupleContext;
+
+      lexer.tupleContext = false;
       lexer.readToken();
       exp = CQL2ExpIndex { exp = e, index = CQL2ExpList::parse(lexer) };
       if(lexer.peekToken().type == ']')
          lexer.readToken();
+
+      lexer.tupleContext = prevTuple;
       return exp;
    }
    ExpFlags compute(FieldValue value, CQL2Evaluator evaluator, ComputeType computeType, Class instClass)
@@ -1856,6 +1885,9 @@ public:
       CQL2ExpCall exp;
       bool isWKT = false;
       String str = e.toString(0);
+      bool prevTuple = lexer.tupleContext;
+
+      lexer.tupleContext = false;
       lexer.readToken();
 
       if(!strcmpi(str, "polygon") || !strcmpi(str, "point") || !strcmpi(str, "bbox") ||
@@ -1870,6 +1902,7 @@ public:
          lexer.readToken();
       if(isWKT)
          lexer.wktContext--;
+      lexer.tupleContext = prevTuple;
       delete str;
       return exp;
    }
@@ -3132,7 +3165,14 @@ public:
             lexer.popAmbiguity(a);
          }
       }
-      initializer = CQL2Expression::parse(lexer);  /*CSInitExp*/
+
+      {
+         bool prevTuple = lexer.tupleContext;
+         if(!lexer.strictCQL2)
+            lexer.tupleContext = true;
+         initializer = CQL2Expression::parse(lexer);  /*CSInitExp*/
+         lexer.tupleContext = prevTuple;
+      }
       return (lhValue || initializer) ?
          CQL2MemberInit { lhValue = lhValue, initializer = initializer, assignType = assignType } : null;
    }

@@ -9,6 +9,7 @@ public enum CQL2TokenType
    identifier = 1000,
    propertyIdentifier = 1001,
    constant,
+   negativeConstant,
    stringLiteral,
 
    endOfInput = 0, // FIXME (enum values with escaped char) '\0',
@@ -301,6 +302,7 @@ public class CQL2Lexer
    public CQL2CodePosition pos;  // REVIEW: Does this need to be public?
    char text[LEXER_TEXT_BUFFER_SIZE]; // FIXME: dynamic size
    int wktContext;
+   bool tupleContext;
    bool strictCQL2;
 
    ~CQL2Lexer()
@@ -407,6 +409,8 @@ public class CQL2Lexer
          CQL2LexingState lexingState = none;
          bool doubleQuotedID = false;
          bool continuingString = false;
+         bool negativeNumber = false;
+         bool hadWhitespace = false;
 
          text[0] = 0;
          while(type == none)
@@ -476,7 +480,7 @@ public class CQL2Lexer
                   {
                      readConstant(input + start, pos.pos - start);
                      pos = this.pos;
-                     type = CQL2TokenType::constant;
+                     type = negativeNumber ? CQL2TokenType::negativeConstant : CQL2TokenType::constant;
                      advanceChar = false;
                   }
                   break;
@@ -502,6 +506,7 @@ public class CQL2Lexer
                      case ' ': case '\t': case '\r': case '\n':
                         if(ch == '\n')
                            pos.line++, pos.col = 0;
+                        hadWhitespace = true;
                         break;
                      case '=':
                         if(input[pos.pos+1] == '=')
@@ -556,7 +561,20 @@ public class CQL2Lexer
                            default: type = plus;
                         }
                         break;
-                     case '-': type = minus; break;
+                     case '-':
+                     {
+                        char next = input[pos.pos+1];
+                        if(!strictCQL2 && hadWhitespace &&
+                           (isdigit(next) || (next == '.' && isdigit(input[pos.pos+2]))))
+                        {
+                           start = pos.pos;
+                           negativeNumber = true;
+                           lexingState = number;
+                        }
+                        else
+                           type = minus;
+                        break;
+                     }
                      case '*': type = multiply; break;
                      case '/':
                         switch(input[pos.pos+1])
