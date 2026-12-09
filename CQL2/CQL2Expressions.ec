@@ -1479,9 +1479,25 @@ public:
       }
       if(exp2 && !exp2IsNull)
       {
-         FieldValue a { };
-         exp2.toCQL2JSON(a);
-         args.Add(a);
+         if(op == between && exp2 && exp2._class == class(CQL2ExpOperation))
+         {
+            CQL2ExpOperation and = (CQL2ExpOperation)exp2;
+            if(and && and.op == CQL2Token::and && and.exp1 && and.exp2)
+            {
+               FieldValue a { };
+               and.exp1.toCQL2JSON(a);
+               args.Add(a);
+               a = { };
+               and.exp2.toCQL2JSON(a);
+               args.Add(a);
+            }
+         }
+         else
+         {
+            FieldValue a { };
+            exp2.toCQL2JSON(a);
+            args.Add(a);
+         }
       }
    }
 }
