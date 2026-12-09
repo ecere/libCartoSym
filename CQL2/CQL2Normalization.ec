@@ -235,23 +235,34 @@ public CQL2Expression normalizeCQL2(CQL2Expression c)
          if(!strcmp(fnName, "pow") && arguments && arguments.list.count >= 2)
          {
             CQL2Expression exp1 = normalizeCQL2(arguments[0]);
+            CQL2Expression exp2 = normalizeCQL2(arguments[1]);
 
-            if(exp1 &&
-               ((exp1._class == class(CQL2ExpConstant) &&
-                 ((((CQL2ExpConstant)exp1).constant.type.type == integer && ((CQL2ExpConstant)exp1).constant.i < 0) ||
-                  (((CQL2ExpConstant)exp1).constant.type.type == real && ((CQL2ExpConstant)exp1).constant.r < 0))) ||
-                (exp1._class == class(CQL2ExpOperation) && !((CQL2ExpOperation)exp1).exp1 &&
-                 (((CQL2ExpOperation)exp1).op == minus || ((CQL2ExpOperation)exp1).op == plus))))
+            if(exp1)
             {
-               exp1 = CQL2ExpBrackets { list = { [ exp1 ] } };
+               bool wrap1 = false;
+               if(exp1._class == class(CQL2ExpConstant))
+               {
+                  CQL2ExpConstant c = (CQL2ExpConstant)exp1;
+                  wrap1 = (c.constant.type.type == integer && c.constant.i < 0) ||
+                          (c.constant.type.type == real && c.constant.r < 0);
+               }
+               else if(exp1._class == class(CQL2ExpOperation))
+               {
+                  CQL2ExpOperation op1 = (CQL2ExpOperation)exp1;
+                  // Wrap unary +/-, any lower-precedence binary op, or nested ^ (since ^ is right-associative)
+                  wrap1 = !op1.exp1 || !op1.op.isComparison;
+               }
+               if(wrap1)
+                  exp1 = CQL2ExpBrackets { list = { [ exp1 ] } };
             }
 
-            e = CQL2ExpOperation
+            if(exp2 && exp2._class == class(CQL2ExpOperation))
             {
-               op = power,
-               exp1 = exp1,
-               exp2 = normalizeCQL2(arguments[1])
-            };
+               CQL2ExpOperation op2 = (CQL2ExpOperation)exp2;
+               if(op2.exp1 && op2.op != power && !op2.op.isComparison)
+                  exp2 = CQL2ExpBrackets { list = { [ exp2 ] } };
+            }
+            e = CQL2ExpOperation { op = power, exp1 = exp1, exp2 = exp2 };
          }
          else if(!strcmp(fnName, "like") && arguments && arguments.list.count >= 2)
          {
