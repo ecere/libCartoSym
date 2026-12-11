@@ -67,17 +67,12 @@ public enum CQL2FunctionIndex : int
    aggregateMulti,
 
    // Text manipulation
-   upperCase,
-   strupr = upperCase,
-   lowerCase,
-   strlwr = lowerCase,
+   upper,
+   lower,
    strtod,
-   substitute,
-   subst = substitute,
+   replace,
    format,
-   concatenate,
-   concatenate,
-   concat = concatenate,
+   concat,
 
    // Text comparison
    like,
@@ -215,8 +210,9 @@ static String formatValues(const String format, int numArgs, const FieldValue * 
             if(valid && arg < numArgs)
             {
                char argFormat[256];
-               memcpy(argFormat, nextArg, (int)(s - nextArg));
-               argFormat[s - nextArg] = '\0';
+               int len = Min(sizeof(argFormat)-1, (int)(s - nextArg));
+               memcpy(argFormat, nextArg, len);
+               argFormat[len] = '\0';
 
                if(type == text && value->type.type == text && argFormat[0] == '%' && argFormat[1] == 's')
                {
@@ -242,13 +238,13 @@ static String formatValues(const String format, int numArgs, const FieldValue * 
                               case text:    intValue = value->s ? strtol(value->s, null, 0) : 0; break;
                            }
                            if(argWidth && argPrecision)
-                              numArgs = sprintf(argString, argFormat, width, precision, intValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, width, precision, intValue);
                            else if(argWidth)
-                              numArgs = sprintf(argString, argFormat, width, intValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, width, intValue);
                            else if(argPrecision)
-                              numArgs = sprintf(argString, argFormat, precision, intValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, precision, intValue);
                            else
-                              numArgs = sprintf(argString, argFormat, intValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, intValue);
                         }
                         else
                            argString[0] = '\0';
@@ -267,13 +263,13 @@ static String formatValues(const String format, int numArgs, const FieldValue * 
                               case text:    doubleValue = value->s ? strtod(value->s, null) : 0; break;
                            }
                            if(argWidth && argPrecision)
-                              numArgs = sprintf(argString, argFormat, width, precision, doubleValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, width, precision, doubleValue);
                            else if(argWidth)
-                              numArgs = sprintf(argString, argFormat, width, doubleValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, width, doubleValue);
                            else if(argPrecision)
-                              numArgs = sprintf(argString, argFormat, precision, doubleValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, precision, doubleValue);
                            else
-                              numArgs = sprintf(argString, argFormat, doubleValue);
+                              numArgs = snprintf(argString, sizeof(argString), argFormat, doubleValue);
                         }
                         else
                            argString[0] = '\0';
@@ -281,24 +277,32 @@ static String formatValues(const String format, int numArgs, const FieldValue * 
                      }
                      case text:
                      {
-                        char temp[100];
+                        char temp[MAX_F_STRING];
                         const String strValue;
                         switch(value->type.type)
                         {
-                           default:
                            case integer: strValue = (sprintf(temp, FORMAT64D, value->i), temp); break;
                            case real:    strValue = value->r.OnGetString(temp, null, null); break;
                            case text:    strValue = value->s ? value->s : ""; break;
                            case nil:     strValue = ""; break;
+                           case blob:
+                           case array:
+                              // TODO: This is currently misprinting [1,2] because value->a is typed as
+                              // an Array<double>, while the data seems to be int64
+                              //strValue = value->a.OnGetString(temp, null, null);
+                              //break;
+                           case map:
+                           default:
+                              strValue = "NULL";
                         }
                         if(argWidth && argPrecision)
-                           numArgs = sprintf(argString, argFormat, width, precision, strValue);
+                           numArgs = snprintf(argString, sizeof(argString), argFormat, width, precision, strValue);
                         else if(argWidth)
-                           numArgs = sprintf(argString, argFormat, width, strValue);
+                           numArgs = snprintf(argString, sizeof(argString), argFormat, width, strValue);
                         else if(argPrecision)
-                           numArgs = sprintf(argString, argFormat, precision, strValue);
+                           numArgs = snprintf(argString, sizeof(argString), argFormat, precision, strValue);
                         else
-                           numArgs = sprintf(argString, argFormat, strValue);
+                           numArgs = snprintf(argString, sizeof(argString), argFormat, strValue);
                         break;
                      }
                   }
@@ -339,7 +343,7 @@ public String substituteStrings(const String text, int count, const String * sub
       ZString z = null;
       while(find) // Note that unlike strstr(), SearchString does not return start for an empty string ("") find
       {
-         const char * found = SearchString(start, 0, find, true, true);
+         const char * found = SearchString(start, 0, find, true, false);
          if(found)
          {
             if(!z)
@@ -511,14 +515,14 @@ public struct CQL2Evaluator
          {
             switch(fnIndex)
             {
-               case lowerCase: //strlwr:
-               case upperCase: //strupr:
+               case lower:
+               case upper:
                {
                   if(args.list.count >= 1) args[0].destType = class(String);
                   expType = class(String);
                   break;
                }
-               case substitute: //subst:
+               case replace:
                {
                   if(args.list.count >= 1) args[0].destType = class(String);
                   if(args.list.count >= 2) args[1].destType = class(String);
@@ -532,7 +536,7 @@ public struct CQL2Evaluator
                   expType = class(String);
                   break;
                }
-               case concatenate:
+               case concat:
                {
                   if(args.list.count >= 1) args[0].destType = class(String);
                   expType = class(String);
@@ -790,14 +794,14 @@ public struct CQL2Evaluator
          {
             switch(fnIndex)
             {
-               case lowerCase: //strlwr:
-               case upperCase: //strupr:
+               case lower:
+               case upper:
                {
                   if(numArgs >= 1 && args[0].type.type == text)
                   {
                      value.type = { type = text, mustFree = true };
                      value.s = CopyString(args[0].s);
-                     if(fnIndex == strlwr)
+                     if(fnIndex == lower)
                         strlwr(value.s);
                      else
                         strupr(value.s);
@@ -805,7 +809,7 @@ public struct CQL2Evaluator
                   }
                   break;
                }
-               case substitute: // subst:
+               case replace:
                {
                   if(numArgs >= 3 && args[0].type.type == text && args[1].type.type == text && args[2].type.type == text)
                   {
@@ -826,7 +830,7 @@ public struct CQL2Evaluator
                   }
                   break;
                }
-               case concatenate:
+               case concat:
                {
                   if(numArgs >= 1)
                   {
