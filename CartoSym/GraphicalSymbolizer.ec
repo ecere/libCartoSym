@@ -20,6 +20,15 @@ public:
    bool position           :1: 5;   // Transformation will use 3 bits for now...
    bool rotation           :1: 6;
    bool zOrder             :1: 7;
+   bool fontFace           :1: 8;
+   bool fontSize           :1: 9;
+   bool fontBold           :1:10;
+   bool fontItalic         :1:11;
+   bool fontColor          :1:12;
+   bool fontOpacity        :1:13;
+   bool fontOutlineColor   :1:14;
+   bool fontOutlineSize    :1:15;
+   bool fontOutlineOpacity :1:16;
 
    void print(File out)
    {
@@ -32,6 +41,15 @@ public:
       if(position)               out.Print(" position");
       if(rotation)               out.Print(" rotation");
       if(zOrder)                 out.Print(" zOrder");
+      if(fontFace)               out.Print(" fontFace");
+      if(fontSize)               out.Print(" fontSize");
+      if(fontBold)               out.Print(" fontBold");
+      if(fontItalic)             out.Print(" fontItalic");
+      if(fontColor)              out.Print(" fontColor");
+      if(fontOpacity)            out.Print(" fontOpacity");
+      if(fontOutlineSize)        out.Print(" fontOutlineSize");
+      if(fontOutlineColor)       out.Print(" fontOutlineColor");
+      if(fontOutlineOpacity)     out.Print(" fontOutlineOpacity");
       out.Print(" }");
    }
 };
@@ -40,25 +58,25 @@ public class ShapeStyleMask : GraphicalSymbolizerMask
 {
 public:
    // Shapes Styles
-   bool fillPattern        :1:16;
-   bool fillColor          :1:17;
-   bool fillOpacity        :1:18;
-   bool fillStippleStyle   :1:19;
-   bool fillHatchStyle     :1:20;
-   bool fillGradient       :1:21;
-   bool strokePattern      :1:22;
-   bool strokeOpacity      :1:23;
-   bool strokeWidth        :1:24;
-   bool strokeColor        :1:25;
-   bool strokeCenterWidth  :1:26;
-   bool strokeCenterColor  :1:27;
-   bool strokeCenterOpacity:1:28;
-   bool strokeCasingWidth  :1:29;
-   bool strokeCasingColor  :1:30;
-   bool strokeCasingOpacity:1:31;
-   bool strokeJoin         :1:32;
-   bool strokeCap          :1:33;
-   bool strokeDashPattern  :1:34;
+   bool fillPattern        :1:17;
+   bool fillColor          :1:18;
+   bool fillOpacity        :1:19;
+   bool fillStippleStyle   :1:20;
+   bool fillHatchStyle     :1:21;
+   bool fillGradient       :1:22;
+   bool strokePattern      :1:23;
+   bool strokeOpacity      :1:24;
+   bool strokeWidth        :1:25;
+   bool strokeColor        :1:26;
+   bool strokeCenterWidth  :1:27;
+   bool strokeCenterColor  :1:28;
+   bool strokeCenterOpacity:1:29;
+   bool strokeCasingWidth  :1:30;
+   bool strokeCasingColor  :1:31;
+   bool strokeCasingOpacity:1:32;
+   bool strokeJoin         :1:33;
+   bool strokeCap          :1:34;
+   bool strokeDashPattern  :1:35;
 
    void print(File out)
    {
@@ -91,18 +109,9 @@ public class TextStyleMask : GraphicalSymbolizerMask
 {
 public:
    // Text Styles
-   bool text               :1:16;
-   bool fontFace           :1:17;
-   bool fontSize           :1:18;
-   bool fontBold           :1:19;
-   bool fontItalic         :1:20;
-   bool fontColor          :1:21;
-   bool fontOpacity        :1:22;
-   bool fontOutlineSize    :1:23;
-   bool fontOutlineColor   :1:24;
-   bool fontOutlineOpacity :1:25;
-   bool alignmentHorzAlign :1:26;
-   bool alignmentVertAlign :1:27;
+   bool text               :1:17;
+   bool alignmentHorzAlign :1:18;
+   bool alignmentVertAlign :1:19;
 
    void print(File out)
    {
@@ -127,15 +136,16 @@ public class ImageStyleMask : GraphicalSymbolizerMask
 {
 public:
    // Image Styles
-   bool imagePath          :1:16;
-   bool imageId            :1:17;
-   bool imageUrl           :1:18;
-   bool imageExt           :1:19;
-   bool imageType          :1:20;
-   bool imageSprite        :1:21;
-   bool tint               :1:22;
-   bool hotSpot            :1:23;
-   bool blackTint          :1:24;
+   bool imagePath          :1:17;
+   bool imageId            :1:18;
+   bool imageUrl           :1:19;
+   bool imageExt           :1:20;
+   bool imageType          :1:21;
+   bool imageSprite        :1:22;
+   bool tint               :1:23;
+   bool hotSpot            :1:24;
+   bool blackTint          :1:25;
+   bool size               :1:26;
 
    void print(File out)
    {
@@ -149,6 +159,7 @@ public:
       if(tint)                   out.Print(" tint");
       if(hotSpot)                out.Print(" hotSpot");
       if(blackTint)              out.Print(" blackTint");
+      if(size)                   out.Print(" size");
       out.Print(" }");
    }
 };
@@ -163,7 +174,22 @@ public enum GraphicalSymbolizerKind : GraphicalSymbolizerMask
    opacity = GraphicalSymbolizerMask { opacity = true },
    brightness = GraphicalSymbolizerMask { brightness = true },
    saturation = GraphicalSymbolizerMask { saturation = true },
-   transform = GraphicalSymbolizerMask { scaling = true, position = true, rotation = true }
+   transform = GraphicalSymbolizerMask { scaling = true, position = true, rotation = true },
+   font = GraphicalSymbolizerMask
+   {
+      fontFace = true, fontSize = true, fontBold = true, fontItalic = true, fontColor = true, fontOpacity = true,
+      fontOutlineSize = true, fontOutlineColor = true, fontOutlineOpacity = true
+   },
+   fontFace = GraphicalSymbolizerMask { fontFace = true },
+   fontSize = GraphicalSymbolizerMask { fontSize = true },
+   fontBold = GraphicalSymbolizerMask { fontBold = true },
+   fontItalic = GraphicalSymbolizerMask { fontItalic = true },
+   fontColor = GraphicalSymbolizerMask { fontColor = true },
+   fontOpacity = GraphicalSymbolizerMask { fontOpacity = true },
+   fontOutline = GraphicalSymbolizerMask { fontOutlineSize = true, fontOutlineColor = true, fontOutlineOpacity = true },
+   fontOutlineSize = GraphicalSymbolizerMask { fontOutlineSize = true },
+   fontOutlineColor = GraphicalSymbolizerMask { fontOutlineColor = true },
+   fontOutlineOpacity = GraphicalSymbolizerMask { fontOutlineOpacity = true }
 };
 
 public enum ShapeSymbolizerKind : GraphicalSymbolizerKind
@@ -199,21 +225,6 @@ public enum ShapeSymbolizerKind : GraphicalSymbolizerKind
 public enum TextSymbolizerKind : GraphicalSymbolizerKind
 {
    text = TextStyleMask { text = true },
-   font = TextStyleMask
-   {
-      fontFace = true, fontSize = true, fontBold = true, fontItalic = true, fontColor = true, fontOpacity = true,
-      fontOutlineSize = true, fontOutlineColor = true, fontOutlineOpacity = true
-   },
-   fontFace = TextStyleMask { fontFace = true },
-   fontSize = TextStyleMask { fontSize = true },
-   fontBold = TextStyleMask { fontBold = true },
-   fontItalic = TextStyleMask { fontItalic = true },
-   fontColor = TextStyleMask { fontColor = true },
-   fontOpacity = TextStyleMask { fontOpacity = true },
-   fontOutline = TextStyleMask { fontOutlineSize = true, fontOutlineColor = true, fontOutlineOpacity = true },
-   fontOutlineSize = TextStyleMask { fontOutlineSize = true },
-   fontOutlineColor = TextStyleMask { fontOutlineColor = true },
-   fontOutlineOpacity = TextStyleMask { fontOutlineOpacity = true },
    alignment = TextStyleMask { alignmentHorzAlign = true, alignmentVertAlign = true },
    alignmentHorzAlign = TextStyleMask { alignmentHorzAlign = true },
    alignmentVertAlign = TextStyleMask { alignmentVertAlign = true }
@@ -231,6 +242,7 @@ public enum ImageStyleKind : GraphicalSymbolizerKind
    tint = ImageStyleMask { tint = true },
    hotSpot = ImageStyleMask { hotSpot = true },
    blackTint = ImageStyleMask { blackTint = true },
+   size = ImageStyleMask { size = true }
 };
 
 // TODO: Replace these by class reflection
@@ -242,12 +254,32 @@ Map<String, GraphicalSymbolizerKind> graphicSymbolizerIdentifierMap
    { "brightness", brightness },
    { "saturation", saturation },
    { "scaling", scaling },
+   { "position", position },
+   { "position.x", position },
+   { "position.y", position },
    { "position2D", position },
    { "position2D.x", position },
    { "position2D.y", position },
    { "orientation2D", rotation },
    { "transform", transform },
-   { "zOrder", zOrder }
+   { "zOrder", zOrder },
+   { "font", font },
+   { "font.face", fontFace },
+   { "font.size", fontSize },
+   { "font.bold", fontBold },
+   { "font.italic", fontItalic },
+   { "font.color", fontColor },
+   { "font.color.r", fontColor },
+   { "font.color.g", fontColor },
+   { "font.color.b", fontColor },
+   { "font.opacity", fontOpacity },
+   { "font.outline", fontOutline },
+   { "font.outline.size", fontOutlineSize },
+   { "font.outline.color", fontOutlineColor },
+   { "font.outline.color.r", fontOutlineColor },
+   { "font.outline.color.g", fontOutlineColor },
+   { "font.outline.color.b", fontOutlineColor },
+   { "font.outline.opacity", fontOutlineOpacity }
 ] };
 
 Map<String, ShapeSymbolizerKind> shapeSymbolizerIdentifierMap
@@ -335,7 +367,10 @@ Map<String, ImageStyleKind> imageSymbolizerIdentifierMap
    { "blackTint", blackTint },
    { "blackTint.r", blackTint },
    { "blackTint.g", blackTint },
-   { "blackTint.b", blackTint }
+   { "blackTint.b", blackTint },
+   { "size", size },
+   { "size.x", size },
+   { "size.y", size }
 ] };
 
 
@@ -347,7 +382,7 @@ Map<GraphicalSymbolizerKind, const String> stringFromMaskMap
    { saturation,  "saturation" },
    { zOrder,      "zOrder" },
    { scaling,     "scaling" },
-   { position,    "position2D" },
+   { position,    "position" },
    { rotation,    "orientation2D" },
    { transform,   "transform" }
 ] };
@@ -410,7 +445,8 @@ Map<ImageStyleKind, const String> imageStringFromMaskMap
    { imageSprite, "image.sprite" },
    { hotSpot, "hotSpot"},
    { tint, "tint" },
-   { blackTint, "blackTint" }
+   { blackTint, "blackTint" },
+   { size, "size" }
 ] };
 
 
@@ -609,6 +645,7 @@ public:
    Color tint;
    Color blackTint;
    Pointf hotSpot { };
+   Pointf size { };
 
    //return sym for visualization classes
    public ImageSymbolizer ::build(CartoStyle styleSheet, CQL2Evaluator evaluator, Class stylesClass)

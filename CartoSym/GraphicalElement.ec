@@ -275,6 +275,11 @@ public:
       set { transform.position = { value.x, value.y, 0 }; }
       get { value = { (float)transform.position.x, (float)transform.position.y }; }
    };
+   property Pointf position
+   {
+      set { transform.position = { value.x, value.y, 0 }; }
+      get { value = { (float)transform.position.x, (float)transform.position.y }; }
+   };
    property Vector3D position3D
    {
       set { transform.position = value; }
@@ -920,6 +925,7 @@ public:
    Color tint;
    Color blackTint;
    float alphaThreshold;
+   Pointf size;
 
    hotSpot = { 0.5, 0.5 };
    tint = white;
@@ -929,6 +935,12 @@ public:
    {
       set { hotSpot = value; }
       get { value = hotSpot; }
+   }
+
+   property Pointf size
+   {
+      set { size = value; }
+      get { value = size; }
    }
 }
 

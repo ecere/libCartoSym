@@ -90,6 +90,7 @@ class CSJSONSymbolizer
    FieldValue stroke;
    FieldValue marker;
    FieldValue label;
+   FieldValue font;
 
 public:
    property FieldValue zOrder     { isset { return zOrder.type.type != 0; }     get { value = zOrder; }     set { zOrder = value; } }
@@ -104,6 +105,7 @@ public:
    property FieldValue stroke      { isset { return stroke.type.type != 0; } get { value = stroke; } set { stroke = value; } }
    property FieldValue marker      { isset { return marker.type.type != 0; } get { value = marker; } set { marker = value; } }
    property FieldValue label       { isset { return label.type.type != 0; } get { value = label; } set { label = value; } }
+   property FieldValue font        { isset { return font.type.type != 0; } get { value = font; } set { font = value; } }
 
    ~CSJSONSymbolizer()
    {
@@ -119,6 +121,7 @@ public:
       stroke.OnFree();
       marker.OnFree();
       label.OnFree();
+      font.OnFree();
    }
 }
 
@@ -227,6 +230,7 @@ void convertSymbolizer(SymbolizerProperties s, CSJSONSymbolizer symbolizer)
                      else if(!strcmpi(is, "stroke")) toCQL2JSON(v, *&symbolizer.stroke, class(Stroke));
                      else if(!strcmpi(is, "marker")) toCQL2JSON(v, *&symbolizer.marker, class(Marker));
                      else if(!strcmpi(is, "label")) toCQL2JSON(v, *&symbolizer.label, class(CSLabel));
+                     else if(!strcmpi(is, "font")) toCQL2JSON(v, *&symbolizer.font, class(GEFont));
                      else if(!strcmpi(is, "fill.color"))
                         alterCQL2JSON(v, *&symbolizer.fill, "color", class(Fill), -1);
                      else if(!strcmpi(is, "stroke.color"))
@@ -566,6 +570,8 @@ SymbolizerProperties convertCSJSONSymbolizer(CSJSONSymbolizer s)
       setSymInitializer(symbolizer, "marker", s.marker, class(Marker));
    if(s.label.type.type)
       setSymInitializer(symbolizer, "label", s.label, class(CSLabel));
+   if(s.font.type.type)
+      setSymInitializer(symbolizer, "font", s.font, class(GEFont));
    return symbolizer;
 }
 
